@@ -1,0 +1,76 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Last Current</title>
+<meta name="claude:search" content="Prototipe Level 1 The Last Current, game petualangan misteri kamera samping. Pemain menjadi Aren, menyelinap dan memecahkan teka-teki air di desa tenggelam.">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#07141a">
+<style>
+html,body{margin:0;height:100%;background:#07141a;color:#cfe0dc;font:15px/1.4 Georgia,serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{width:100%;height:100%;display:block}
+#t{position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));text-align:center;text-shadow:0 1px 4px #000}
+#c{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px}
+button{flex:1;padding:18px 0;background:#10272dcc;color:inherit;border:1px solid #4b6d70;border-radius:10px;font:inherit}
+</style></head><body><canvas id="g"></canvas><div id="t"></div>
+<div id="c"><button data-k="l">Kiri</button><button data-k="r">Kanan</button><button data-k="h">Sembunyi</button><button data-k="a">Aksi</button></div>
+<script>
+const g=document.getElementById('g'),x=g.getContext('2d'),T=document.getElementById('t'),K={};
+const valves=[{x:520,s:'◗',n:'Bulan'},{x:900,s:'≈',n:'Ombak'},{x:1300,s:'○',n:'Mata'}],order=[1,2,0],crates=[380,720,1100,1500,1850];
+let S,msg,mt=0;
+function say(m,d=4){msg=m;mt=d}
+function reset(){S={x:80,step:0,saved:false,key:false,bx:1700,dir:-1,f:1,end:false,secret:false};say('Lonceng berbunyi dari dasar laut. Cari menara air.',5)}
+function act(){
+ if(S.end){reset();return}
+ if(Math.abs(S.x-230)<60){say('Papan tua: "Ombak bangun, Mata terbuka, Bulan tidur."',6);return}
+ const i=valves.findIndex(v=>Math.abs(S.x-v.x)<50);
+ if(i>=0&&S.step<3){if(i===order[S.step]){S.step++;say(S.step<3?'Katup '+valves[i].n+' berputar. Air surut sedikit.':'Air surut. Jalan ke menara terbuka.')}else{S.step=0;say('Pipa mengerang. Air naik lagi.')}return}
+ if(!S.saved&&Math.abs(S.x-1550)<60){S.saved=true;say('Warga: "Aren? Kamu kembali... jangan percaya lautnya."',6);return}
+ if(Math.abs(S.x-2150)<70){if(!S.saved){say('Ada suara minta tolong di belakangmu.');return}S.key=true;S.end=true;say('Kunci pertama. Di bawah laut, sebuah bayangan raksasa bergerak. Level 1 selesai. Tekan Aksi untuk mengulang.',999)}
+}
+for(const b of document.querySelectorAll('button')){const k=b.dataset.k;
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);K[k]=1;if(k==='a')act()};
+ b.onpointerup=b.onpointercancel=()=>K[k]=0}
+const M={ArrowLeft:'l',ArrowRight:'r',ArrowDown:'h',' ':'a'};
+onkeydown=e=>{const k=M[e.key];if(k){e.preventDefault();if(k==='a'&&!e.repeat)act();K[k]=1}};
+onkeyup=e=>{if(M[e.key])K[M[e.key]]=0};
+const R=(c,a,b,w,h)=>{x.fillStyle=c;x.fillRect(a,b,w,h)};
+let last=0;
+function loop(t){
+ const d=Math.min((t-last)/1000,.05);last=t;
+ const W=g.width=innerWidth,H=g.height=innerHeight,y=H*.66;
+ const hid=K.h&&crates.some(c=>Math.abs(S.x-c)<45);
+ if(!S.end){
+  if(!K.h){const m=(K.r?1:0)-(K.l?1:0);if(m){S.f=m;S.x+=m*130*d}}
+  S.x=Math.max(30,Math.min(2180,S.x));
+  if(S.step<3&&S.x>1900){S.x=1900;say('Airnya terlalu dalam. Putar tiga katup.',2)}
+  S.bx+=S.dir*65*d;if(S.bx<600)S.dir=1;if(S.bx>1950)S.dir=-1;
+  const dx=S.x-S.bx;
+  if(!hid&&Math.abs(dx)<170&&(dx*S.dir>0||Math.abs(dx)<50)){S.x=Math.max(80,S.x-420);say('The Drowned Keeper menemukanmu. Sembunyi di balik peti.')}
+  if(S.step===3&&S.x<60&&!S.secret){S.secret=true;say('Di dinding: THE SEA REMEMBERS YOU',5)}
+ }
+ const cam=Math.max(0,Math.min(S.x-W*.4,2250-W));
+ R('#07141a',0,0,W,H);
+ x.fillStyle='#8fb3ad22';x.beginPath();x.arc(W*.75,H*.18,34,0,7);x.fill();
+ for(let i=0;i<16;i++){const a=i*230-cam*.4,h=80+(i*53)%90;R('#0d2229',a,y-h,110,h);x.beginPath();x.moveTo(a-10,y-h);x.lineTo(a+55,y-h-45);x.lineTo(a+120,y-h);x.fill();R('#d9a85488',a+25,y-h+25,14,18)}
+ x.save();x.translate(-cam,0);
+ R('#1b2b2c',0,y,2250,8);
+ R('#31403c',215,y-55,30,30);R('#31403c',227,y-25,6,25);
+ x.textAlign='center';x.font='22px Georgia';
+ valves.forEach((v,i)=>{R('#263c40',v.x-5,y-45,10,45);x.strokeStyle=order.indexOf(i)<S.step?'#7fe0c8':'#9a6a4a';x.lineWidth=5;x.beginPath();x.arc(v.x,y-55,15,0,7);x.stroke();x.fillStyle='#cfe0dc';x.fillText(v.s,v.x,y-85)});
+ if(!S.saved){R('#8a8172',1540,y-38,20,38);R('#c9b8a0',1542,y-52,16,14);x.fillStyle='#cfe0dc';x.fillText('!',1550,y-65)}
+ R('#2b3b3d',2130,y-190,70,60);R('#2b3b3d',2138,y-130,8,130);R('#2b3b3d',2184,y-130,8,130);if(!S.key){x.fillStyle='#e8c56a';x.fillText('⚷',2165,y-20)}
+ // Aren
+ const ph=hid?18:K.h?24:36;
+ R('#b8564a',S.x-8,y-ph,16,ph);x.fillStyle='#e3cdb8';x.beginPath();x.arc(S.x,y-ph-9,10,0,7);x.fill();R('#1a1412',S.x-10,y-ph-20,20,8);R('#7fe0c8',S.x+S.f*3-2,y-ph+7,4,4);
+ crates.forEach(c=>{R('#4a3a2a',c-24,y-32,48,32);x.strokeStyle='#2a2018';x.lineWidth=3;x.strokeRect(c-21,y-29,42,26)});
+ // Keeper + pandangannya
+ if(!S.end){const b=S.bx,q=y-150+Math.sin(t/500)*5;
+  x.fillStyle='#b9e6c414';x.beginPath();x.moveTo(b,q+30);x.lineTo(b+S.dir*170,y);x.lineTo(b+S.dir*40,y);x.fill();
+  x.fillStyle='#173029';x.beginPath();x.moveTo(b-55,y);x.quadraticCurveTo(b-50,q-20,b,q);x.quadraticCurveTo(b+50,q-20,b+55,y);x.fill();
+  for(let i=-3;i<4;i++)R('#2f5540',b+i*12,q+30+Math.abs(i)*6,4,40)}
+ x.restore();
+ const wl=y-[34,24,14,3][S.step];
+ x.fillStyle='#14495966';x.beginPath();x.moveTo(0,H);for(let a=0;a<=W+20;a+=20)x.lineTo(a,wl+Math.sin((a+cam)/40+t/600)*3);x.lineTo(W,H);x.fill();
+ mt-=d;T.textContent=mt>0?msg:'';
+ requestAnimationFrame(loop)}
+reset();requestAnimationFrame(loop);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
